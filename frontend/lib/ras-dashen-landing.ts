@@ -1,11 +1,14 @@
 import type { AppLocale } from "@/i18n/routing";
 import type { Feature } from "@/components/Editorial";
 import { journeyPackagePath } from "@/lib/journey-packages";
+import { de } from "@/lib/ras-dashen-landing.de";
+import { es } from "@/lib/ras-dashen-landing.es";
+import { fr } from "@/lib/ras-dashen-landing.fr";
 
 /**
  * Dedicated Ras Dashen landing page content (/simien-mountains/ras-dashen).
- * Only locales listed in `rasDashenLanding` get the long-form page; the others
- * keep the generic destination view until translations are approved.
+ * English lives here; German, Spanish and French live in ras-dashen-landing.{de,es,fr}.ts
+ * and must keep the same shape (enforced by the RasDashenLanding type).
  */
 
 /** Real expedition photos. Leave a slot empty to render that section without a photo. */
@@ -242,7 +245,7 @@ const en: RasDashenLanding = {
   callLabel: "Plan your Ras Dashen trek",
 };
 
-const rasDashenLanding: Partial<Record<AppLocale, RasDashenLanding>> = { en };
+const rasDashenLanding: Record<AppLocale, RasDashenLanding> = { en, de, es, fr };
 
 export function getRasDashenLanding(locale: AppLocale): RasDashenLanding | null {
   return rasDashenLanding[locale] ?? null;
