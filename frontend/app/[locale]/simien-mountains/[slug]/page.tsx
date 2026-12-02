@@ -4,6 +4,8 @@ import { DestinationPlaceView } from "@/components/DestinationPlaceView";
 import { getDestinationForRoute, getTours, tourToJourney, destinationToPlace, requireContentLocale } from "@/lib/catalogue";
 import { catalogueMetadata } from "@/lib/catalogue-seo";
 import { localeFromParam } from "@/lib/seo";
+import { RasDashenLanding } from "@/components/RasDashenLanding";
+import { getRasDashenLanding } from "@/lib/ras-dashen-landing";
 
 export const dynamicParams = true;
 
@@ -13,10 +15,11 @@ export async function generateMetadata({ params }: { params: Promise<{ locale: s
   const place = record ? destinationToPlace(record) : null;
   if (!place) return {};
   requireContentLocale(record!, locale);
+  const landing = slug === "ras-dashen" ? getRasDashenLanding(localeFromParam(locale)) : null;
   return catalogueMetadata({
     locale: localeFromParam(locale),
-    title: `${place.name} — Simien Mountains`,
-    description: place.about[0] ?? "",
+    title: landing?.seoTitle ?? `${place.name} — Simien Mountains`,
+    description: landing?.seoDescription ?? place.about[0] ?? "",
     path: place.path,
     image: place.image ? { url: place.image, alt: place.imageAlt } : undefined,
   }, record!.availableLocales);
@@ -29,8 +32,19 @@ export default async function SimienPlacePage({ params }: { params: Promise<{ sl
   if (!place || !record) notFound();
   if (!record.path.startsWith("/simien-mountains/")) permanentRedirect(`/${locale}${record.path}`);
   requireContentLocale(record, locale);
-  const routes = (await getTours(locale)).filter((tour) => record.tourSlugs.includes(tour.slug)).map(tourToJourney);
   const appLocale = localeFromParam(locale);
+  const landing = slug === "ras-dashen" ? getRasDashenLanding(appLocale) : null;
+  if (landing) {
+    return (
+      <RasDashenLanding
+        content={landing}
+        locale={appLocale}
+        path={place.path}
+        fallbackImage={place.image ? { src: place.image, alt: place.imageAlt } : undefined}
+      />
+    );
+  }
+  const routes = (await getTours(locale)).filter((tour) => record.tourSlugs.includes(tour.slug)).map(tourToJourney);
 
   return (
     <DestinationPlaceView
