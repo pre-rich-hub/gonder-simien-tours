@@ -42,6 +42,10 @@ export const inquirySchema = z.object({
     (value) => (value == null ? "" : String(value).trim().slice(0, 200)),
     z.string().email("Please include a valid name and email.").max(200),
   ),
+  whatsapp: z.preprocess(
+    (value) => (value == null ? "" : String(value).trim().slice(0, 40)),
+    z.string().max(40),
+  ),
   dates: optionalText(200),
   group: z.preprocess(
     (value) => (value == null ? "" : String(value)),
@@ -67,6 +71,8 @@ export const inquirySchema = z.object({
   simienNights: optionalText(8),
   budget: optionalText(200),
   message: optionalText(3000),
+  /** Optional Day-0 Gondar arrival afternoon (checkbox sends "on"). */
+  arrivalDay: z.preprocess((value) => (value ? "yes" : ""), z.enum(["", "yes"])),
   /** Honeypot — must stay empty. Bots that fill it are dropped silently. */
   company: optionalText(200),
 });

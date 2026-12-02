@@ -63,6 +63,7 @@ function composeMessage(payload: InquiryInput) {
     planningOptions.find((option) => option.id === payload.experience)?.label || payload.experience;
 
   const lines = [
+    payload.whatsapp && `WhatsApp: ${payload.whatsapp}`,
     payload.experience && `Experience: ${experienceLabel}`,
     payload.dates && `Travel window: ${payload.dates}`,
     payload.group && `Group size: ${label(GROUP_LABELS, payload.group)}`,
@@ -72,6 +73,7 @@ function composeMessage(payload: InquiryInput) {
     payload.gondarNights && `Nights in Gondar: ${payload.gondarNights}`,
     payload.simienNights && `Nights in Simien: ${payload.simienNights}`,
     payload.budget && `Accommodation budget: ${payload.budget}`,
+    payload.arrivalDay && "Add a Gondar arrival afternoon (Day 0): Yes",
   ].filter(Boolean);
 
   const body = payload.message || "Please help me plan my journey.";
@@ -138,6 +140,8 @@ export async function POST(request: Request) {
         body: JSON.stringify({
           name: safePayload.name,
           email: safePayload.email,
+          whatsapp: safePayload.whatsapp,
+          arrivalDay: safePayload.arrivalDay,
           dates: safePayload.dates,
           group: safePayload.group,
           duration: safePayload.duration,

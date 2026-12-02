@@ -85,6 +85,7 @@ export function InquiryForm({
     const body = encodeURIComponent([
       `Name: ${data.name || ""}`,
       `Email: ${data.email || ""}`,
+      ...(data.whatsapp ? [`WhatsApp: ${data.whatsapp}`] : []),
       `Travel window: ${data.dates || t("mailtoNotDecided")}`,
       `Group size: ${data.group || t("mailtoNotSpecified")}`,
       `Time in Simien: ${data.duration || t("mailtoNotSure")}`,
@@ -94,6 +95,7 @@ export function InquiryForm({
       `Nights in Gondar: ${data.gondarNights || t("mailtoNotDecided")}`,
       `Nights in Simien: ${data.simienNights || t("mailtoNotDecided")}`,
       `Accommodation budget: ${data.budget || t("mailtoNotSpecified")}`,
+      ...(data.arrivalDay ? ["Add a Gondar arrival afternoon: Yes"] : []),
       "",
       String(data.message || t("mailtoDefaultMessage")),
     ].join("\n"));
@@ -138,6 +140,10 @@ export function InquiryForm({
         <input id={`email-${compact}`} type="email" name="email" autoComplete="email" required placeholder={t("emailPlaceholder")} />
       </div>
       {!compact && <>
+        <div className="form-field form-field--wide">
+          <label htmlFor="whatsapp">{t("whatsapp")}</label>
+          <input id="whatsapp" name="whatsapp" type="tel" inputMode="tel" autoComplete="tel" maxLength={40} placeholder={t("whatsappPlaceholder")} />
+        </div>
         <div className="form-field">
           <label htmlFor="dates">{t("dates")}</label>
           <input id="dates" name="dates" placeholder={t("datesPlaceholder")} />
@@ -194,6 +200,10 @@ export function InquiryForm({
             <option value="mix">{t("accommodationMix")}</option>
           </select>
         </div>
+        <label className="form-check form-field--wide" htmlFor="arrival-day">
+          <input id="arrival-day" name="arrivalDay" type="checkbox" />
+          <span>{t("arrivalDay")}</span>
+        </label>
         {experience === "accommodation" && <>
           <p className="form-context">{t("stayContext")}</p>
           <div className="form-field"><label htmlFor="gondar-nights">{t("gondarNights")}</label><input id="gondar-nights" name="gondarNights" type="number" min="0" max="60" placeholder={t("nightsPlaceholder")} /></div>
