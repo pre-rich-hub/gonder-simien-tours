@@ -1,4 +1,5 @@
 import { env } from "../../config/env.js";
+import { DatabaseStorageProvider } from "./database.js";
 import { LocalStorageProvider } from "./local.js";
 import type { SaveResult, StorageProvider, UploadKind } from "./types.js";
 
@@ -11,7 +12,8 @@ async function resolveProvider(): Promise<StorageProvider> {
 
   switch (env.STORAGE_DRIVER) {
     case "database": {
-      const { DatabaseStorageProvider } = await import("./database.js");
+      // Static import (not a lazy `await import`): lazy loads inside a request
+      // misbehaved under cPanel/LiteSpeed's lsnode runtime (see email.service).
       _provider = new DatabaseStorageProvider();
       break;
     }

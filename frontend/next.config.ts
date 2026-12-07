@@ -33,6 +33,9 @@ function apiOrigin(): string {
 }
 
 const nextConfig: NextConfig = {
+  // Self-contained server bundle for cPanel/Passenger hosting (see deploy/cpanel).
+  // Vercel builds leave NEXT_OUTPUT unset.
+  ...(process.env.NEXT_OUTPUT === "standalone" ? { output: "standalone" as const } : {}),
   outputFileTracingRoot: path.resolve(__dirname, ".."),
   turbopack: {
     root: path.resolve(__dirname, ".."),

@@ -24,6 +24,10 @@ vi.mock("../../services/email.service.js", () => ({
   sendContactAdminEmail: (...args: unknown[]) => sendContactAdminEmail(...args),
 }));
 
+vi.mock("../../config/pino.js", () => ({
+  logger: { error: vi.fn(), warn: vi.fn(), info: vi.fn(), debug: vi.fn() },
+}));
+
 vi.mock("../../services/retention.service.js", () => ({
   requestRetentionSweep: (...args: unknown[]) => requestRetentionSweep(...args),
 }));

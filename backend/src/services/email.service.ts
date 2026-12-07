@@ -1,3 +1,7 @@
+// Static import on purpose: a lazy `await import("nodemailer")` inside a request
+// came back without createTransport under cPanel/LiteSpeed's lsnode runtime,
+// silently dropping enquiry alerts. Loading it at startup avoids that.
+import nodemailer from "nodemailer";
 import { env } from "../config/env.js";
 import { logger } from "../config/pino.js";
 
@@ -62,8 +66,7 @@ async function sendWithResend(input: SendEmailInput) {
 }
 
 async function sendWithSmtp(input: SendEmailInput) {
-  const nodemailer = await import("nodemailer");
-  const transporter = nodemailer.default.createTransport({
+  const transporter = nodemailer.createTransport({
     host: env.SMTP_HOST,
     port: env.SMTP_PORT,
     secure: env.SMTP_PORT === 465,

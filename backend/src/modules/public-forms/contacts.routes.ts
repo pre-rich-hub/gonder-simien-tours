@@ -7,6 +7,7 @@ import { validate } from "../../middleware/validate.middleware.js";
 import { publicFormLimiter } from "../../middleware/rate-limit.middleware.js";
 import { sendContactAdminEmail } from "../../services/email.service.js";
 import { requestRetentionSweep } from "../../services/retention.service.js";
+import { logger } from "../../config/pino.js";
 
 export const contactsRouter = Router();
 
@@ -36,8 +37,10 @@ contactsRouter.post(
 
     try {
       await sendContactAdminEmail({ name, email, message });
-    } catch {
-      // Persist the inquiry even if admin email is not configured.
+    } catch (err) {
+      // Persist the inquiry even if the admin alert cannot be sent, but log it:
+      // a silent failure here means enquiries go unnoticed.
+      logger.error({ err, contactId: contact.id }, "Contact admin email failed");
     }
 
     return ok(
