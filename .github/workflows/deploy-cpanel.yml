@@ -1,0 +1,121 @@
+# Build on GitHub and deploy to Yegara cPanel on every push to main.
+# Layout and manual steps: deploy/cpanel/README.md.
+#
+# Repository settings needed (Settings -> Secrets and variables -> Actions):
+#   Variables: CPANEL_DEPLOY=true   (only the repo that should deploy sets it)
+#              NODE_VERSION         (optional, default 22; match the server's Node)
+#   Secrets:   CPANEL_SSH_HOST, CPANEL_SSH_USER, CPANEL_SSH_PORT,
+#              CPANEL_SSH_KEY       (private key whose .pub is authorised in cPanel > SSH Access)
+#              CPANEL_KNOWN_HOSTS   (output of `ssh-keyscan -p <port> <host>`)
+# Runtime secrets stay in the server's .env files; this workflow never touches them.
+
+name: Deploy to cPanel
+
+on:
+  push:
+    branches: [main]
+  workflow_dispatch:
+
+concurrency:
+  group: cpanel-production
+  cancel-in-progress: false
+
+jobs:
+  deploy:
+    if: vars.CPANEL_DEPLOY == 'true'
+    runs-on: ubuntu-latest
+    timeout-minutes: 30
+    env:
+      NODE_VERSION: ${{ vars.NODE_VERSION || '22' }}
+      APP_DIR: gondersimientours
+    steps:
+      - uses: actions/checkout@v4
+
+      - uses: actions/setup-node@v4
+        with:
+          node-version: ${{ env.NODE_VERSION }}
+          cache: npm
+          cache-dependency-path: |
+            frontend/package-lock.json
+            backend/package-lock.json
+
+      - name: Build backend
+        working-directory: backend
+        run: |
+          npm ci
+          npm run build
+
+      - name: Build frontend (standalone)
+        working-directory: frontend
+        env:
+          NEXT_OUTPUT: standalone
+          NEXT_PUBLIC_SITE_URL: https://www.gondersimientours.com
+          NEXT_PUBLIC_API_URL: https://www.gondersimientours.com
+          API_BASE_URL: https://api.gondersimientours.com
+          API_URL: https://api.gondersimientours.com
+          NEXT_TELEMETRY_DISABLED: "1"
+        run: |
+          npm ci
+          npx next build
+          cp -r .next/static .next/standalone/frontend/.next/static
+          cp -r public .next/standalone/frontend/public
+
+      - name: Set up SSH
+        env:
+          SSH_KEY: ${{ secrets.CPANEL_SSH_KEY }}
+          KNOWN_HOSTS: ${{ secrets.CPANEL_KNOWN_HOSTS }}
+        run: |
+          install -d -m 700 ~/.ssh
+          printf '%s\n' "$SSH_KEY" > ~/.ssh/cpanel
+          chmod 600 ~/.ssh/cpanel
+          printf '%s\n' "$KNOWN_HOSTS" > ~/.ssh/known_hosts
+          cat > ~/.ssh/config <<EOF
+          Host cpanel
+            HostName ${{ secrets.CPANEL_SSH_HOST }}
+            User ${{ secrets.CPANEL_SSH_USER }}
+            Port ${{ secrets.CPANEL_SSH_PORT }}
+            IdentityFile ~/.ssh/cpanel
+            StrictHostKeyChecking yes
+          EOF
+
+      # -K keeps backend/node_modules (a symlink into the CloudLinux nodevenv)
+      # pointing where it points. Server-only files (.env*, logs, tmp/) are
+      # never deleted or overwritten. The frontend standalone output (server.js
+      # plus its own node_modules) lives in ~/<APP_DIR>/frontend/frontend.
+      - name: Upload backend
+        working-directory: backend
+        run: |
+          rsync -azK --delete dist/ "cpanel:$APP_DIR/backend/dist/"
+          rsync -azK --delete prisma/ "cpanel:$APP_DIR/backend/prisma/"
+          rsync -az package.json package-lock.json "cpanel:$APP_DIR/backend/"
+          rsync -az ../deploy/cpanel/backend-app.cjs "cpanel:$APP_DIR/backend/app.cjs"
+
+      - name: Upload frontend
+        working-directory: frontend/.next/standalone
+        run: |
+          rsync -azK --delete --exclude='.env*' frontend/ "cpanel:$APP_DIR/frontend/frontend/"
+          rsync -az ../../../deploy/cpanel/frontend-app.cjs "cpanel:$APP_DIR/frontend/app.cjs"
+
+      - name: Install backend deps and restart apps
+        run: |
+          # No `set -u`: the nodevenv activate script reads unset variables.
+          ssh cpanel "APP_DIR=$APP_DIR bash -s" <<'EOF'
+          set -eo pipefail
+          cd "$HOME/$APP_DIR/backend"
+          activate=$(ls -d "$HOME"/nodevenv/"$APP_DIR"/backend/*/bin/activate | tail -n1)
+          source "$activate"
+          npm install --ignore-scripts --no-audit --no-fund
+          npx prisma generate
+          for app in backend frontend; do
+            cloudlinux-selector restart --json --interpreter nodejs --app-root "$APP_DIR/$app" \
+              || { mkdir -p "$HOME/$APP_DIR/$app/tmp"; touch "$HOME/$APP_DIR/$app/tmp/restart.txt"; }
+          done
+          echo "threads: $(ps -u "$(id -un)" -L | wc -l) (limit 100)"
+          EOF
+
+      - name: Smoke test
+        run: |
+          sleep 10
+          curl -fsS -m 60 -o /dev/null -w 'www %{http_code}\n' https://www.gondersimientours.com/en
+          curl -fsS -o /dev/null -w 'api %{http_code}\n' https://api.gondersimientours.com/health \
+            || echo "::warning::API health check failed; check backend/stderr.log on the server"

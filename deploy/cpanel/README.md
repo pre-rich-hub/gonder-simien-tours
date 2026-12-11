@@ -51,3 +51,11 @@ The production `.env` (chmod 600) is only on the server.
   it returned a module without its exports (nodemailer), which silently
   dropped enquiry alerts.
 - Check threads after deploys: `ps -u <cpanel-user> -L | wc -l` (limit 100).
+
+## Automatic deploys (GitHub Actions)
+
+`.github/workflows/deploy-cpanel.yml` builds both apps on GitHub and rsyncs them
+over SSH on every push to `main` (or by hand from the Actions tab). It runs
+only where the repo variable `CPANEL_DEPLOY=true` is set, and needs the SSH
+secrets listed at the top of the workflow. Server `.env` files are never
+touched. Database migrations are not run automatically.
