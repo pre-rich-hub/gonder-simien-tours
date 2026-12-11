@@ -54,6 +54,9 @@ const nextConfig: NextConfig = {
     remotePatterns: [
       ...(apiImagePatterns() ?? []),
       { protocol: "https", hostname: "res.cloudinary.com", port: "", pathname: "/ps4gvvqu/image/upload/**", search: "" },
+      new URL("https://res.cloudinary.com/xsrr0wfh/image/upload/v1796967131/01-summit-banner.jpg"),
+      new URL("https://res.cloudinary.com/xsrr0wfh/image/upload/v1796967139/02-crew-section.jpg"),
+      new URL("https://res.cloudinary.com/xsrr0wfh/image/upload/v1796967133/03-trek-section.jpg"),
     ],
   },
   /**

@@ -17,7 +17,20 @@ export const rasDashenPhotos: {
   team?: { src: string; alt: string; caption?: string };
   summitDay?: { src: string; alt: string; caption?: string };
   certificate?: { src: string; alt: string; caption?: string };
-} = {};
+} = {
+  hero: {
+    src: "https://res.cloudinary.com/xsrr0wfh/image/upload/v1796967131/01-summit-banner.jpg",
+    alt: "Trekkers gathered on a rocky ridge beneath a clear blue sky",
+  },
+  team: {
+    src: "https://res.cloudinary.com/xsrr0wfh/image/upload/v1796967139/02-crew-section.jpg",
+    alt: "The trekking group standing together in a mountain clearing",
+  },
+  summitDay: {
+    src: "https://res.cloudinary.com/xsrr0wfh/image/upload/v1796967133/03-trek-section.jpg",
+    alt: "A trekker raises their arms above a mountain valley",
+  },
+};
 
 /** Turn on once Tevan confirms certificates are being issued to every trekker. */
 export const RAS_DASHEN_CERTIFICATES_LIVE = false;
